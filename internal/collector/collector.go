@@ -253,8 +253,10 @@ func (c *Collector) collectVars(ch chan<- prometheus.Metric, v pvs.Vars) {
 		}
 		if !c.opts.UnmappedFields || used[name] ||
 			strings.HasPrefix(name, "/sys/info/") ||
-			// Per-meter vars duplicate devices/list (which is fresher).
-			strings.HasPrefix(name, "/sys/devices/meter/") {
+			// Per-device vars (/sys/devices/meter/N, /sys/devices/inverter/N;
+			// the latter only exist while inverters are awake) duplicate
+			// devices/list, which refreshes more often.
+			strings.HasPrefix(name, "/sys/devices/") {
 			continue
 		}
 		if x, ok := numeric(v[name]); ok {

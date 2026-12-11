@@ -47,7 +47,24 @@ func (f *fakeAPI) CommInterfaces(context.Context) (*pvs.CommInterfaces, error) {
 	return f.comm, f.errs[EndpointCommInterfaces]
 }
 
+// fixtureSet names the testdata files for one device capture.
+type fixtureSet struct{ devices, vars, comm string }
+
+var (
+	// nightFixtures is synthetic, built to cover edge cases (asleep, stale,
+	// unknown fields, cell uplink up).
+	nightFixtures = fixtureSet{"devices_list.json", "vars.json", "communication_interfaces.json"}
+	// dayFixtures is a sanitized real capture from a 16-inverter PVS6 at
+	// midday (Dec 2026, firmware 2025.10).
+	dayFixtures = fixtureSet{"devices_list_day.json", "vars_day.json", "communication_interfaces.json"}
+)
+
 func loadFixtures(t *testing.T) *fakeAPI {
+	t.Helper()
+	return loadFixtureSet(t, nightFixtures)
+}
+
+func loadFixtureSet(t *testing.T, fs fixtureSet) *fakeAPI {
 	t.Helper()
 	read := func(name string) []byte {
 		b, err := os.ReadFile("../../testdata/" + name)
@@ -56,15 +73,15 @@ func loadFixtures(t *testing.T) *fakeAPI {
 		}
 		return b
 	}
-	dl, err := pvs.ParseDeviceList(read("devices_list.json"))
+	dl, err := pvs.ParseDeviceList(read(fs.devices))
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := pvs.ParseVars(read("vars.json"))
+	v, err := pvs.ParseVars(read(fs.vars))
 	if err != nil {
 		t.Fatal(err)
 	}
-	ci, err := pvs.ParseCommInterfaces(read("communication_interfaces.json"))
+	ci, err := pvs.ParseCommInterfaces(read(fs.comm))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,27 +121,38 @@ func scrape(t *testing.T, c prometheus.Collector) string {
 }
 
 func TestGolden(t *testing.T) {
-	now := fixedNow
-	p := newTestPoller(loadFixtures(t), &now)
-	p.RecordLogin(nil)
-	p.PollOnce(context.Background())
-	got := scrape(t, newTestCollector(p, &now, Options{MaxStaleness: 90 * time.Second, UnmappedFields: true}))
+	tests := []struct {
+		name     string
+		fixtures fixtureSet
+		golden   string
+	}{
+		{"night synthetic", nightFixtures, "testdata/fixtures.prom"},
+		{"day capture", dayFixtures, "testdata/fixtures_day.prom"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			now := fixedNow
+			p := newTestPoller(loadFixtureSet(t, tt.fixtures), &now)
+			p.RecordLogin(nil)
+			p.PollOnce(context.Background())
+			got := scrape(t, newTestCollector(p, &now, Options{MaxStaleness: 90 * time.Second, UnmappedFields: true}))
 
-	const golden = "testdata/fixtures.prom"
-	if *update {
-		if err := os.MkdirAll("testdata", 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(golden, []byte(got), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	want, err := os.ReadFile(golden)
-	if err != nil {
-		t.Fatalf("%v (run go test -update to create)", err)
-	}
-	if got != string(want) {
-		t.Errorf("output differs from %s (run go test ./internal/collector -update and review the diff)\n%s", golden, firstDiff(string(want), got))
+			if *update {
+				if err := os.MkdirAll("testdata", 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(tt.golden, []byte(got), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			want, err := os.ReadFile(tt.golden)
+			if err != nil {
+				t.Fatalf("%v (run go test -update to create)", err)
+			}
+			if got != string(want) {
+				t.Errorf("output differs from %s (run go test ./internal/collector -update and review the diff)\n%s", tt.golden, firstDiff(string(want), got))
+			}
+		})
 	}
 }
 
@@ -199,14 +227,58 @@ func TestKeyValues(t *testing.T) {
 	}
 }
 
-func TestSecretsNeverExported(t *testing.T) {
+// TestDayCapture checks invariants on the real midday capture.
+func TestDayCapture(t *testing.T) {
 	now := fixedNow
-	p := newTestPoller(loadFixtures(t), &now)
+	api := loadFixtureSet(t, dayFixtures)
+	p := newTestPoller(api, &now)
 	p.PollOnce(context.Background())
-	out := scrape(t, newTestCollector(p, &now, Options{UnmappedFields: true}))
-	for _, secret := range []string{"DEADBEEF", "SunPower00000", "SomeHomeWifi", "wpa_key", "ssid"} {
-		if strings.Contains(out, secret) {
-			t.Errorf("output contains %q", secret)
+	c := newTestCollector(p, &now, Options{UnmappedFields: true})
+	out := scrape(t, c)
+
+	// Every inverter is awake and maps fully onto dedicated metrics.
+	if got := gaugeValue(t, c, "sunpower_pvs_devices", map[string]string{"device_type": "Inverter", "state": "working"}); got != 16 {
+		t.Errorf("working inverters = %v, want 16", got)
+	}
+	for _, bad := range []string{
+		`device_type="Inverter",field=`, // no unmapped inverter fields
+		`/sys/devices/inverter/`,        // per-inverter vars are not duplicated
+		`/sys/devices/meter/`,
+	} {
+		if strings.Contains(out, bad) {
+			t.Errorf("output contains %q", bad)
+		}
+	}
+
+	// Unit scaling: inverter AC output sums to roughly the production meter.
+	var sum, meter float64
+	for _, d := range api.devices.Devices {
+		v, _ := d.Float("p_3phsum_kw")
+		switch {
+		case d.Type() == pvs.DeviceTypeInverter:
+			sum += gaugeValue(t, c, "sunpower_pvs_inverter_ac_power_watts", map[string]string{"device_id": d.Serial()})
+		case d.Type() == pvs.DeviceTypeMeter && d.MeterMode() == "production":
+			meter = gaugeValue(t, c, "sunpower_pvs_power_meter_average_real_power_watts", map[string]string{"device_id": d.Serial()})
+			if meter != scaled(v, kilo) {
+				t.Errorf("meter power %v != %v", meter, scaled(v, kilo))
+			}
+		}
+	}
+	if meter < 1000 || sum < 0.95*meter || sum > 1.05*meter {
+		t.Errorf("sum of inverter AC power %.0f W vs production meter %.0f W: want within 5%%", sum, meter)
+	}
+}
+
+func TestSecretsNeverExported(t *testing.T) {
+	for _, fs := range []fixtureSet{nightFixtures, dayFixtures} {
+		now := fixedNow
+		p := newTestPoller(loadFixtureSet(t, fs), &now)
+		p.PollOnce(context.Background())
+		out := scrape(t, newTestCollector(p, &now, Options{UnmappedFields: true}))
+		for _, secret := range []string{"DEADBEEF", "SunPower00000", "SomeHomeWifi", "wpa_key", "ssid"} {
+			if strings.Contains(out, secret) {
+				t.Errorf("%s: output contains %q", fs.devices, secret)
+			}
 		}
 	}
 }

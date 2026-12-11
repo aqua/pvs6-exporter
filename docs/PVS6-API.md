@@ -146,21 +146,22 @@ Caches are **global to the device**: a cache created in one session can be
 read from another. They are presumably lost on reboot, so a client should
 create the cache again whenever it gets `0x0040`.
 
-### Namespaces (≈ 79 vars on a PV-only PVS6)
+### Namespaces (79 vars at night, 271 by day, on a PV-only PVS6 with 16 inverters)
 
 | Prefix | Contents |
 |---|---|
 | `/sys/info/` | `serialnum, model, hwrev, sw_rev, fwrev, boardtype, uptime` (seconds, float), `lmac`, `sys_type` (`PV-only`), `finance_type`, `active_interface`, `active_interface_mac`, `ram_usage`, `flash_usage`, `cpu_usage` (percent), plus the sensitive `ssid` and `wpa_key` |
 | `/sys/devices/meter/<n>/` | Per-meter readings in camelCase (`p3phsumKw, q3phsumKvar, s3phsumKva, totPfRto, freqHz, v12V, v1nV, v2nV, i1A, i2A, p1Kw, p2Kw, netLtea3phsumKwh, posLtea3phsumKwh, negLtea3phsumKwh, ctSclFctr, prodMdlNm, sn, msmtEps`). `msmtEps` is an ISO-8601 timestamp aligned to **5-minute** boundaries; `devices/list` has fresher meter data |
-| `/sys/livedata/` | Site aggregate: `time, pv_p, pv_en, net_p, net_en, site_load_p, site_load_en, ess_p, ess_en, soc, backupTimeRemaining, midstate`. Power (`*_p`) is in kW and energy (`*_en`) in kWh; positive `net_p` means importing. **All zero with `time=0` on the test unit**; populated only by some configurations |
+| `/sys/devices/inverter/<n>/` | Per-inverter readings, **present only while the inverters are awake** (12 vars each: `p3phsumKw, i3phsumA, vln3phavgV, pMppt1Kw, iMppt1A, vMppt1V, freqHz, ltea3phsumKwh, tHtsnkDegc, prodMdlNm, sn, msmtEps`). `<n>` is an index, not a serial; use `sn` to match. Like the meter vars, these refresh only every **5 minutes**, so `devices/list` is fresher |
+| `/sys/livedata/` | Site aggregate: `time, pv_p, pv_en, net_p, net_en, site_load_p, site_load_en, ess_p, ess_en, soc, backupTimeRemaining, midstate`. Power (`*_p`) is in kW and energy (`*_en`) in kWh; positive `net_p` means importing. **All zero with `time=0` on the test unit, even at midday with about 3 kW of production**; presumably populated only in some configurations (it may depend on the telemetry WebSocket) |
 | `/sys/toggle_cell/` | `cell_connected, broadband_connected, low_data_mode` |
 | `/sys/telemetryws/enable` | `1` when the port-9002 telemetry WebSocket is enabled |
 | `/sys/pvs/` | `flashwear_type_b` (hex, e.g. `0x02`), `usb_erase_count` |
 | `/net/<if>/state` | `wwan0, wan0, wan1, sta0` link states (`N/A`, `idle`, …) |
 | `/network/report/send`, `/metrics/network/interface_report_request` | Flags |
 
-`match=inverter/data` (per-inverter data in pypvs's `LocalAPI.md`) returned
-nothing on the test unit. Per-panel data comes from `devices/list` instead.
+`match=inverter/data` (per-inverter JSON in pypvs's `LocalAPI.md`) returned
+nothing on the test unit. The per-inverter vars above hold the same readings.
 
 ---
 
@@ -228,7 +229,9 @@ DESCR, hw_version, interface (mime), PANEL (e.g. SPR-X21-335-BLK-E-AC), SWVER,
 slave, origin, OPERATION`, and on some units `module_serial/MOD_SN` and
 `module_sku/NMPLT_SKU`.
 
-Telemetry, present while the module reports:
+Telemetry, present while the module reports. This is the complete set
+observed at midday on firmware 2025.10 with `AC_Module_Type_E` modules. No
+other fields appear in daylight.
 
 | Field | Meaning |
 |---|---|
@@ -240,6 +243,12 @@ Telemetry, present while the module reports:
 | `t_htsnk_degc` | Heatsink temperature |
 | `freq_hz` | AC frequency |
 | `stat_ind` | Status code (`0` = normal) |
+
+**Midday:** all 16 inverters were `working`, each with the same field set.
+Their `p_3phsum_kw` summed to within 0.2% of the production meter's
+`p_3phsum_kw` (2942 W vs 2948 W). Each inverter's `DATATIME` was 40–70 s
+behind `CURTIME`, in groups of about 15 s, which reflects the PVS scanning
+the inverters in batches.
 
 **Dawn behaviour:** observed in December, about 30 minutes after sunrise
 under rain. All inverters switched to `STATE=working` together and reported the
@@ -297,7 +306,8 @@ From pypvs's `pvs_websocket.py`:
 - pypvs treats the feed as stale after 90 s without a frame.
 
 On the test unit (`/sys/telemetryws/enable` = `0`) the socket completes its
-handshake but sends no frames, at night or with inverters producing. This
+handshake but sends no frames: at night, at dawn, or at midday with about
+3 kW of production. This
 matches `/sys/livedata`, which also stays all-zero during production. Whether
 enabling the feed populates either was not tested, because that requires
 writing to the device. `pvs6-exporter` does not use it.
