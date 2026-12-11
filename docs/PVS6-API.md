@@ -36,7 +36,11 @@ and `Set-Cookie: session=<token>; Secure; HttpOnly`. Send that cookie on every
 authenticated request. A wrong password returns
 `401 {"status": 401, "description" : "Unauthorized"}`.
 
-To log out (optional): `GET /auth?logout` with the same Authorization header.
+To log out: `GET /auth?logout` with the Authorization header (returns `204`).
+**Logging out invalidates every session for the account**, not just the
+caller's: a logout by one client forces all other clients to log in again.
+Long-running pollers should therefore never log out, and must expect their
+session to be ended by other clients at any time.
 
 ### Session behaviour
 
@@ -51,8 +55,9 @@ To log out (optional): `GET /auth?logout` with the same Authorization header.
   earlier sessions.
 - Lifetime is not well characterized. In testing, a session used every 30 s
   stayed valid for 25+ minutes, and sessions idle for 21 minutes were still
-  valid. But one earlier session was rejected after about 13 minutes, for
-  reasons not determined. Treat sessions as able to expire at any time, and
+  valid; a poller using one session every 30 s ran overnight (7+ hours)
+  without needing to log in again. One earlier session was rejected after
+  about 13 minutes, possibly because another client logged out (see above). Treat sessions as able to expire at any time, and
   log in again whenever a request is rejected.
 
 ### Finding the serial without the sticker
@@ -236,6 +241,12 @@ Telemetry, present while the module reports:
 | `freq_hz` | AC frequency |
 | `stat_ind` | Status code (`0` = normal) |
 
+**Dawn behaviour:** observed in December, about 30 minutes after sunrise
+under rain. All inverters switched to `STATE=working` together and reported the
+full telemetry set above, with `p_mppt1_kw` (not `p_mpptsum_kw`) on this
+firmware. Output was about 2 W each, `i_3phsum_a` was `0` and DC was about
+32 V. Each inverter's `DATATIME` was about 40–60 s behind `CURTIME`.
+
 **Night behaviour:** AC modules are powered by their panels. After dark every
 inverter reports `STATE=error` with **no telemetry and no `DATATIME`**, while
 the meters keep working. This is normal. On older firmware, an inverter in
@@ -285,8 +296,11 @@ From pypvs's `pvs_websocket.py`:
   milliseconds).
 - pypvs treats the feed as stale after 90 s without a frame.
 
-On the test unit the socket completes its handshake but sends no frames, which
-matches the all-zero `/sys/livedata`. `pvs6-exporter` does not use it.
+On the test unit (`/sys/telemetryws/enable` = `0`) the socket completes its
+handshake but sends no frames, at night or with inverters producing. This
+matches `/sys/livedata`, which also stays all-zero during production. Whether
+enabling the feed populates either was not tested, because that requires
+writing to the device. `pvs6-exporter` does not use it.
 
 ---
 
