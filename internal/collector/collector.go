@@ -172,7 +172,7 @@ func emitFieldSpecs(ch chan<- prometheus.Metric, d pvs.Device, specs []fieldSpec
 				continue
 			}
 			labels := append(append([]string{}, base...), sp.extra...)
-			emit(ch, sp.fam.desc, sp.fam.typ, v*sp.factor(), labels...)
+			emit(ch, sp.fam.desc, sp.fam.typ, scaled(v, sp.scale), labels...)
 			break
 		}
 	}
@@ -211,7 +211,7 @@ func (c *Collector) collectVars(ch chan<- prometheus.Metric, v pvs.Vars) {
 	for _, sp := range varSpecs {
 		used[sp.name] = true
 		if x, ok := v.Float(sp.name); ok {
-			emit(ch, sp.fam.desc, sp.fam.typ, x*sp.scale)
+			emit(ch, sp.fam.desc, sp.fam.typ, scaled(x, sp.scale))
 		}
 	}
 
@@ -226,7 +226,7 @@ func (c *Collector) collectVars(ch chan<- prometheus.Metric, v pvs.Vars) {
 			continue
 		}
 		if x, ok := v.Float(sp.name); ok {
-			emit(ch, sp.fam.desc, sp.fam.typ, x*sp.scale)
+			emit(ch, sp.fam.desc, sp.fam.typ, scaled(x, sp.scale))
 		}
 	}
 

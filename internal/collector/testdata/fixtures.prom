@@ -1,0 +1,254 @@
+# HELP sunpower_pvs_clock_offset_seconds PVS clock minus exporter host clock, from the newest CURTIME in devices/list (1 s resolution).
+# TYPE sunpower_pvs_clock_offset_seconds gauge
+sunpower_pvs_clock_offset_seconds -30
+# HELP sunpower_pvs_communication_interface_info Communication interface status (communication/interfaces); always 1.
+# TYPE sunpower_pvs_communication_interface_info gauge
+sunpower_pvs_communication_interface_info{interface="cell",internet="up",link="connected",mode="",modem="MODEM_OK",pairing="",provider="UNKNOWN",sim="SIM_READY",sms="reachable",state="UP",status="REGISTERED"} 1
+sunpower_pvs_communication_interface_info{interface="plc",internet="down",link="disconnected",mode="",modem="",pairing="unpaired",provider="",sim="",sms="unreachable",state="down",status=""} 1
+sunpower_pvs_communication_interface_info{interface="sta0",internet="down",link="",mode="",modem="",pairing="",provider="",sim="",sms="unreachable",state="",status="disconnected"} 1
+sunpower_pvs_communication_interface_info{interface="wan",internet="down",link="disconnected",mode="wan",modem="",pairing="",provider="",sim="",sms="unreachable",state="down",status=""} 1
+# HELP sunpower_pvs_communication_interface_internet_up 1 if the interface reports internet reachability (interface="system" is the overall status).
+# TYPE sunpower_pvs_communication_interface_internet_up gauge
+sunpower_pvs_communication_interface_internet_up{interface="cell"} 1
+sunpower_pvs_communication_interface_internet_up{interface="plc"} 0
+sunpower_pvs_communication_interface_internet_up{interface="sta0"} 0
+sunpower_pvs_communication_interface_internet_up{interface="system"} 1
+sunpower_pvs_communication_interface_internet_up{interface="wan"} 0
+# HELP sunpower_pvs_communication_interface_value Numeric communication-interface field (e.g. cell signal, PLC speed).
+# TYPE sunpower_pvs_communication_interface_value gauge
+sunpower_pvs_communication_interface_value{field="is_alwayson",interface="cell"} 0
+sunpower_pvs_communication_interface_value{field="is_primary",interface="cell"} 1
+sunpower_pvs_communication_interface_value{field="signal",interface="cell"} -87
+sunpower_pvs_communication_interface_value{field="speed",interface="plc"} 0
+# HELP sunpower_pvs_device_data_age_seconds Age of the device's last data sample (CURTIME - DATATIME, both device clock, so independent of clock error).
+# TYPE sunpower_pvs_device_data_age_seconds gauge
+sunpower_pvs_device_data_age_seconds{device_id="E00000000000001",device_type="Inverter"} 15
+sunpower_pvs_device_data_age_seconds{device_id="E00000000000003",device_type="Inverter"} 21600
+sunpower_pvs_device_data_age_seconds{device_id="PVS6M00000000c",device_type="Power Meter"} 4
+sunpower_pvs_device_data_age_seconds{device_id="PVS6M00000000p",device_type="Power Meter"} 5
+sunpower_pvs_device_data_age_seconds{device_id="ZT000000000000000001",device_type="PVS"} 30
+# HELP sunpower_pvs_device_field_value Numeric devices/list field without a dedicated metric (raw value, unconverted).
+# TYPE sunpower_pvs_device_field_value gauge
+sunpower_pvs_device_field_value{device_id="E00000000000003",device_type="Inverter",field="new_field_x"} 7.5
+sunpower_pvs_device_field_value{device_id="PVS6M00000000c",device_type="Power Meter",field="CAL0"} 100
+sunpower_pvs_device_field_value{device_id="PVS6M00000000p",device_type="Power Meter",field="CAL0"} 50
+# HELP sunpower_pvs_device_info Device identity; always 1.
+# TYPE sunpower_pvs_device_info gauge
+sunpower_pvs_device_info{description="",device_id="ZT000000000000000001",device_type="PVS",hardware_version="6.02",interface="",mode="",model="PV Supervisor PVS6",module_serial="",module_sku="",panel="",software_version="2025.10, Build 61846",type=""} 1
+sunpower_pvs_device_info{description="Inverter E00000000000001",device_id="E00000000000001",device_type="Inverter",hardware_version="4405",interface="mime",mode="",model="AC_Module_Type_E",module_serial="R00M00000001",module_sku="531625",panel="SPR-X21-335-BLK-E-AC",software_version="4.14.5",type="SOLARBRIDGE"} 1
+sunpower_pvs_device_info{description="Inverter E00000000000002",device_id="E00000000000002",device_type="Inverter",hardware_version="4405",interface="mime",mode="",model="AC_Module_Type_E",module_serial="",module_sku="",panel="SPR-X21-335-BLK-E-AC",software_version="4.14.5",type="SOLARBRIDGE"} 1
+sunpower_pvs_device_info{description="Inverter E00000000000003",device_id="E00000000000003",device_type="Inverter",hardware_version="4405",interface="mime",mode="",model="AC_Module_Type_E",module_serial="",module_sku="",panel="SPR-X21-335-BLK-E-AC",software_version="4.14.5",type="SOLARBRIDGE"} 1
+sunpower_pvs_device_info{description="Power Meter PVS6M00000000c",device_id="PVS6M00000000c",device_type="Power Meter",hardware_version="",interface="mime",mode="consumption",model="PVS6M0400c",module_serial="",module_sku="",panel="",software_version="3000",type="PVS5-METER-C"} 1
+sunpower_pvs_device_info{description="Power Meter PVS6M00000000p",device_id="PVS6M00000000p",device_type="Power Meter",hardware_version="",interface="mime",mode="production",model="PVS6M0400p",module_serial="",module_sku="",panel="",software_version="3000",type="PVS5-METER-P"} 1
+# HELP sunpower_pvs_device_present 1 if the device is in the latest devices/list, 0 if it was seen earlier in this exporter's lifetime but has disappeared.
+# TYPE sunpower_pvs_device_present gauge
+sunpower_pvs_device_present{device_id="E00000000000001",device_type="Inverter"} 1
+sunpower_pvs_device_present{device_id="E00000000000002",device_type="Inverter"} 1
+sunpower_pvs_device_present{device_id="E00000000000003",device_type="Inverter"} 1
+sunpower_pvs_device_present{device_id="PVS6M00000000c",device_type="Power Meter"} 1
+sunpower_pvs_device_present{device_id="PVS6M00000000p",device_type="Power Meter"} 1
+sunpower_pvs_device_present{device_id="ZT000000000000000001",device_type="PVS"} 1
+# HELP sunpower_pvs_device_state 1 if the device's STATE is "working", else 0.
+# TYPE sunpower_pvs_device_state gauge
+sunpower_pvs_device_state{device_id="E00000000000001",device_type="Inverter",model="AC_Module_Type_E",software_version="4.14.5",state="working",type="SOLARBRIDGE"} 1
+sunpower_pvs_device_state{device_id="E00000000000002",device_type="Inverter",model="AC_Module_Type_E",software_version="4.14.5",state="error",type="SOLARBRIDGE"} 0
+sunpower_pvs_device_state{device_id="E00000000000003",device_type="Inverter",model="AC_Module_Type_E",software_version="4.14.5",state="error",type="SOLARBRIDGE"} 0
+sunpower_pvs_device_state{device_id="PVS6M00000000c",device_type="Power Meter",model="PVS6M0400c",software_version="3000",state="working",type="PVS5-METER-C"} 1
+sunpower_pvs_device_state{device_id="PVS6M00000000p",device_type="Power Meter",model="PVS6M0400p",software_version="3000",state="working",type="PVS5-METER-P"} 1
+sunpower_pvs_device_state{device_id="ZT000000000000000001",device_type="PVS",model="PV Supervisor PVS6",software_version="2025.10, Build 61846",state="working",type=""} 1
+# HELP sunpower_pvs_devices Number of devices in devices/list by type and state.
+# TYPE sunpower_pvs_devices gauge
+sunpower_pvs_devices{device_type="Inverter",state="error"} 2
+sunpower_pvs_devices{device_type="Inverter",state="working"} 1
+sunpower_pvs_devices{device_type="PVS",state="working"} 1
+sunpower_pvs_devices{device_type="Power Meter",state="working"} 2
+# HELP sunpower_pvs_inverter_ac_current_amperes Inverter AC output current.
+# TYPE sunpower_pvs_inverter_ac_current_amperes gauge
+sunpower_pvs_inverter_ac_current_amperes{device_id="E00000000000001"} 1.09
+# HELP sunpower_pvs_inverter_ac_power_watts Inverter AC output power.
+# TYPE sunpower_pvs_inverter_ac_power_watts gauge
+sunpower_pvs_inverter_ac_power_watts{device_id="E00000000000001"} 267.4
+sunpower_pvs_inverter_ac_power_watts{device_id="E00000000000003"} 1.2
+# HELP sunpower_pvs_inverter_ac_voltage_volts Inverter AC voltage (line-to-neutral average).
+# TYPE sunpower_pvs_inverter_ac_voltage_volts gauge
+sunpower_pvs_inverter_ac_voltage_volts{device_id="E00000000000001"} 244.54
+# HELP sunpower_pvs_inverter_dc_current_amperes Inverter DC (panel/MPPT) input current.
+# TYPE sunpower_pvs_inverter_dc_current_amperes gauge
+sunpower_pvs_inverter_dc_current_amperes{device_id="E00000000000001"} 4.97
+# HELP sunpower_pvs_inverter_dc_power_watts Inverter DC (panel/MPPT) input power.
+# TYPE sunpower_pvs_inverter_dc_power_watts gauge
+sunpower_pvs_inverter_dc_power_watts{device_id="E00000000000001"} 277.9
+sunpower_pvs_inverter_dc_power_watts{device_id="E00000000000003"} 1.9
+# HELP sunpower_pvs_inverter_dc_voltage_volts Inverter DC (panel/MPPT) input voltage.
+# TYPE sunpower_pvs_inverter_dc_voltage_volts gauge
+sunpower_pvs_inverter_dc_voltage_volts{device_id="E00000000000001"} 55.89
+# HELP sunpower_pvs_inverter_energy_total_watt_hours Inverter lifetime energy produced.
+# TYPE sunpower_pvs_inverter_energy_total_watt_hours gauge
+sunpower_pvs_inverter_energy_total_watt_hours{device_id="E00000000000001"} 2.8123057e+06
+sunpower_pvs_inverter_energy_total_watt_hours{device_id="E00000000000003"} 2.7015e+06
+# HELP sunpower_pvs_inverter_heatsink_temperature_celsius Inverter heatsink temperature.
+# TYPE sunpower_pvs_inverter_heatsink_temperature_celsius gauge
+sunpower_pvs_inverter_heatsink_temperature_celsius{device_id="E00000000000001"} 41
+# HELP sunpower_pvs_inverter_operating_frequency_hertz Inverter AC operating frequency.
+# TYPE sunpower_pvs_inverter_operating_frequency_hertz gauge
+sunpower_pvs_inverter_operating_frequency_hertz{device_id="E00000000000001"} 60.02
+# HELP sunpower_pvs_inverter_status_indicator Inverter stat_ind status code as reported (0 is normal).
+# TYPE sunpower_pvs_inverter_status_indicator gauge
+sunpower_pvs_inverter_status_indicator{device_id="E00000000000001"} 0
+sunpower_pvs_inverter_status_indicator{device_id="E00000000000003"} 3
+# HELP sunpower_pvs_last_poll_success_timestamp_seconds Exporter-host Unix time of the last successful poll of the endpoint.
+# TYPE sunpower_pvs_last_poll_success_timestamp_seconds gauge
+sunpower_pvs_last_poll_success_timestamp_seconds{endpoint="communication_interfaces"} 1.78207203e+09
+sunpower_pvs_last_poll_success_timestamp_seconds{endpoint="devices_list"} 1.78207203e+09
+sunpower_pvs_last_poll_success_timestamp_seconds{endpoint="vars"} 1.78207203e+09
+# HELP sunpower_pvs_logins_total Login attempts to the PVS by result.
+# TYPE sunpower_pvs_logins_total counter
+sunpower_pvs_logins_total{result="failure"} 0
+sunpower_pvs_logins_total{result="success"} 1
+# HELP sunpower_pvs_network_interface_state VarServer /net/<interface>/state; 1 for the reported state.
+# TYPE sunpower_pvs_network_interface_state gauge
+sunpower_pvs_network_interface_state{interface="sta0",state="idle"} 1
+sunpower_pvs_network_interface_state{interface="wan0",state="N/A"} 1
+sunpower_pvs_network_interface_state{interface="wan1",state="N/A"} 1
+sunpower_pvs_network_interface_state{interface="wwan0",state="N/A"} 1
+# HELP sunpower_pvs_poll_duration_seconds Duration of the last poll of the endpoint.
+# TYPE sunpower_pvs_poll_duration_seconds gauge
+sunpower_pvs_poll_duration_seconds{endpoint="communication_interfaces"} 0
+sunpower_pvs_poll_duration_seconds{endpoint="devices_list"} 0
+sunpower_pvs_poll_duration_seconds{endpoint="vars"} 0
+# HELP sunpower_pvs_poll_errors_total Failed polls of the endpoint.
+# TYPE sunpower_pvs_poll_errors_total counter
+sunpower_pvs_poll_errors_total{endpoint="communication_interfaces"} 0
+sunpower_pvs_poll_errors_total{endpoint="devices_list"} 0
+sunpower_pvs_poll_errors_total{endpoint="vars"} 0
+# HELP sunpower_pvs_poll_interval_seconds Configured poll interval.
+# TYPE sunpower_pvs_poll_interval_seconds gauge
+sunpower_pvs_poll_interval_seconds 30
+# HELP sunpower_pvs_poll_success 1 if the last poll of the endpoint succeeded.
+# TYPE sunpower_pvs_poll_success gauge
+sunpower_pvs_poll_success{endpoint="communication_interfaces"} 1
+sunpower_pvs_poll_success{endpoint="devices_list"} 1
+sunpower_pvs_poll_success{endpoint="vars"} 1
+# HELP sunpower_pvs_power_meter_ac_frequency_hertz AC line frequency.
+# TYPE sunpower_pvs_power_meter_ac_frequency_hertz gauge
+sunpower_pvs_power_meter_ac_frequency_hertz{device_id="PVS6M00000000c",mode="consumption"} 60
+sunpower_pvs_power_meter_ac_frequency_hertz{device_id="PVS6M00000000p",mode="production"} 60
+# HELP sunpower_pvs_power_meter_average_apparent_power_volt_amperes Average apparent power.
+# TYPE sunpower_pvs_power_meter_average_apparent_power_volt_amperes gauge
+sunpower_pvs_power_meter_average_apparent_power_volt_amperes{device_id="PVS6M00000000c",mode="consumption"} 1300
+sunpower_pvs_power_meter_average_apparent_power_volt_amperes{device_id="PVS6M00000000p",mode="production"} 4240.7
+# HELP sunpower_pvs_power_meter_average_reactive_power_volt_amperes_reactive Average reactive power.
+# TYPE sunpower_pvs_power_meter_average_reactive_power_volt_amperes_reactive gauge
+sunpower_pvs_power_meter_average_reactive_power_volt_amperes_reactive{device_id="PVS6M00000000c",mode="consumption"} 100
+sunpower_pvs_power_meter_average_reactive_power_volt_amperes_reactive{device_id="PVS6M00000000p",mode="production"} -338
+# HELP sunpower_pvs_power_meter_average_real_power_watts Average real power (positive = flowing in the measured direction).
+# TYPE sunpower_pvs_power_meter_average_real_power_watts gauge
+sunpower_pvs_power_meter_average_real_power_watts{device_id="PVS6M00000000c",mode="consumption"} -1250
+sunpower_pvs_power_meter_average_real_power_watts{device_id="PVS6M00000000p",mode="production"} 4213.5
+# HELP sunpower_pvs_power_meter_ct_rated_current_amperes Current transformer rating (CT scale factor).
+# TYPE sunpower_pvs_power_meter_ct_rated_current_amperes gauge
+sunpower_pvs_power_meter_ct_rated_current_amperes{device_id="PVS6M00000000c",mode="consumption"} 100
+sunpower_pvs_power_meter_ct_rated_current_amperes{device_id="PVS6M00000000p",mode="production"} 50
+# HELP sunpower_pvs_power_meter_current_amperes Current.
+# TYPE sunpower_pvs_power_meter_current_amperes gauge
+sunpower_pvs_power_meter_current_amperes{device_id="PVS6M00000000p",mode="production"} 17.3956
+# HELP sunpower_pvs_power_meter_leg_current_amperes Per-leg current (split-phase).
+# TYPE sunpower_pvs_power_meter_leg_current_amperes gauge
+sunpower_pvs_power_meter_leg_current_amperes{device_id="PVS6M00000000c",leg="1",mode="consumption"} 5.5
+sunpower_pvs_power_meter_leg_current_amperes{device_id="PVS6M00000000c",leg="2",mode="consumption"} 4.5
+# HELP sunpower_pvs_power_meter_leg_real_power_watts Per-leg real power (split-phase).
+# TYPE sunpower_pvs_power_meter_leg_real_power_watts gauge
+sunpower_pvs_power_meter_leg_real_power_watts{device_id="PVS6M00000000c",leg="1",mode="consumption"} -700
+sunpower_pvs_power_meter_leg_real_power_watts{device_id="PVS6M00000000c",leg="2",mode="consumption"} -550
+# HELP sunpower_pvs_power_meter_leg_voltage_volts Per-leg line-to-neutral voltage (split-phase).
+# TYPE sunpower_pvs_power_meter_leg_voltage_volts gauge
+sunpower_pvs_power_meter_leg_voltage_volts{device_id="PVS6M00000000c",leg="1",mode="consumption"} 122.0694
+sunpower_pvs_power_meter_leg_voltage_volts{device_id="PVS6M00000000c",leg="2",mode="consumption"} 122.0454
+# HELP sunpower_pvs_power_meter_negative_energy_watt_hours Lifetime energy in the negative direction.
+# TYPE sunpower_pvs_power_meter_negative_energy_watt_hours gauge
+sunpower_pvs_power_meter_negative_energy_watt_hours{device_id="PVS6M00000000c",mode="consumption"} 25560
+# HELP sunpower_pvs_power_meter_net_energy_watt_hours Lifetime net energy (can decrease).
+# TYPE sunpower_pvs_power_meter_net_energy_watt_hours gauge
+sunpower_pvs_power_meter_net_energy_watt_hours{device_id="PVS6M00000000c",mode="consumption"} -25560
+sunpower_pvs_power_meter_net_energy_watt_hours{device_id="PVS6M00000000p",mode="production"} 4.49948899e+07
+# HELP sunpower_pvs_power_meter_positive_energy_watt_hours Lifetime energy in the positive direction.
+# TYPE sunpower_pvs_power_meter_positive_energy_watt_hours gauge
+sunpower_pvs_power_meter_positive_energy_watt_hours{device_id="PVS6M00000000c",mode="consumption"} 0
+# HELP sunpower_pvs_power_meter_power_factor_real_power_per_apparent_power Power factor (real / apparent power) ratio.
+# TYPE sunpower_pvs_power_meter_power_factor_real_power_per_apparent_power gauge
+sunpower_pvs_power_meter_power_factor_real_power_per_apparent_power{device_id="PVS6M00000000c",mode="consumption"} -0.96
+sunpower_pvs_power_meter_power_factor_real_power_per_apparent_power{device_id="PVS6M00000000p",mode="production"} 0.9921
+# HELP sunpower_pvs_power_meter_voltage_volts Line-to-line (L1-L2) voltage.
+# TYPE sunpower_pvs_power_meter_voltage_volts gauge
+sunpower_pvs_power_meter_voltage_volts{device_id="PVS6M00000000c",mode="consumption"} 244.1139
+sunpower_pvs_power_meter_voltage_volts{device_id="PVS6M00000000p",mode="production"} 244.1714
+# HELP sunpower_pvs_site_livedata_available 1 if /sys/livedata is populated (time != 0).
+# TYPE sunpower_pvs_site_livedata_available gauge
+sunpower_pvs_site_livedata_available 0
+# HELP sunpower_pvs_supervisor_communication_errors_total Data-logger communication errors since boot.
+# TYPE sunpower_pvs_supervisor_communication_errors_total counter
+sunpower_pvs_supervisor_communication_errors_total{device_id="ZT000000000000000001"} 1182
+# HELP sunpower_pvs_supervisor_cpu_loadavg CPU load average.
+# TYPE sunpower_pvs_supervisor_cpu_loadavg gauge
+sunpower_pvs_supervisor_cpu_loadavg{device_id="ZT000000000000000001"} 1.8
+# HELP sunpower_pvs_supervisor_errors_total Data-logger errors since boot.
+# TYPE sunpower_pvs_supervisor_errors_total counter
+sunpower_pvs_supervisor_errors_total{device_id="ZT000000000000000001"} 3
+# HELP sunpower_pvs_supervisor_flash_storage_available_bytes Flash storage available.
+# TYPE sunpower_pvs_supervisor_flash_storage_available_bytes gauge
+sunpower_pvs_supervisor_flash_storage_available_bytes{device_id="ZT000000000000000001"} 6.0418048e+07
+# HELP sunpower_pvs_supervisor_mem_used_bytes Memory used.
+# TYPE sunpower_pvs_supervisor_mem_used_bytes gauge
+sunpower_pvs_supervisor_mem_used_bytes{device_id="ZT000000000000000001"} 7.5534336e+07
+# HELP sunpower_pvs_supervisor_scan_time_seconds Data-logger scan interval.
+# TYPE sunpower_pvs_supervisor_scan_time_seconds gauge
+sunpower_pvs_supervisor_scan_time_seconds{device_id="ZT000000000000000001"} 30
+# HELP sunpower_pvs_supervisor_skipped_scans_total Data-logger skipped scans since boot.
+# TYPE sunpower_pvs_supervisor_skipped_scans_total counter
+sunpower_pvs_supervisor_skipped_scans_total{device_id="ZT000000000000000001"} 0
+# HELP sunpower_pvs_supervisor_untransmitted_events_total Data-logger events not yet transmitted upstream.
+# TYPE sunpower_pvs_supervisor_untransmitted_events_total counter
+sunpower_pvs_supervisor_untransmitted_events_total{device_id="ZT000000000000000001"} 0
+# HELP sunpower_pvs_supervisor_uptime_seconds_total Data-logger uptime.
+# TYPE sunpower_pvs_supervisor_uptime_seconds_total counter
+sunpower_pvs_supervisor_uptime_seconds_total{device_id="ZT000000000000000001"} 1130
+# HELP sunpower_pvs_system_broadband_connected 1 if wired/Wi-Fi broadband reports a connection.
+# TYPE sunpower_pvs_system_broadband_connected gauge
+sunpower_pvs_system_broadband_connected 0
+# HELP sunpower_pvs_system_cell_connected 1 if the cellular modem reports a connection.
+# TYPE sunpower_pvs_system_cell_connected gauge
+sunpower_pvs_system_cell_connected 0
+# HELP sunpower_pvs_system_cell_low_data_mode Cellular low-data mode flag.
+# TYPE sunpower_pvs_system_cell_low_data_mode gauge
+sunpower_pvs_system_cell_low_data_mode 1
+# HELP sunpower_pvs_system_cpu_usage_ratio PVS CPU usage.
+# TYPE sunpower_pvs_system_cpu_usage_ratio gauge
+sunpower_pvs_system_cpu_usage_ratio 0.18
+# HELP sunpower_pvs_system_flash_usage_ratio PVS flash usage.
+# TYPE sunpower_pvs_system_flash_usage_ratio gauge
+sunpower_pvs_system_flash_usage_ratio 0.73
+# HELP sunpower_pvs_system_flash_wear_type_b Flash wear indicator (eMMC type-B life estimate code).
+# TYPE sunpower_pvs_system_flash_wear_type_b gauge
+sunpower_pvs_system_flash_wear_type_b 2
+# HELP sunpower_pvs_system_info PVS system identity from VarServer /sys/info; always 1.
+# TYPE sunpower_pvs_system_info gauge
+sunpower_pvs_system_info{active_interface="",board_type="A0K LIB 1.0 PSoC5",finance_type="UNKNOWN",firmware_revision="",hardware_revision="6.02",lan_mac="00:22:F2:00:00:00",model="PVS6",serial="ZT000000000000000001",software_revision="2025.10.20.61846",system_type="PV-only"} 1
+# HELP sunpower_pvs_system_memory_usage_ratio PVS RAM usage.
+# TYPE sunpower_pvs_system_memory_usage_ratio gauge
+sunpower_pvs_system_memory_usage_ratio 0.06
+# HELP sunpower_pvs_system_telemetry_websocket_enabled 1 if the port-9002 telemetry WebSocket is enabled.
+# TYPE sunpower_pvs_system_telemetry_websocket_enabled gauge
+sunpower_pvs_system_telemetry_websocket_enabled 0
+# HELP sunpower_pvs_system_uptime_seconds PVS operating-system uptime.
+# TYPE sunpower_pvs_system_uptime_seconds gauge
+sunpower_pvs_system_uptime_seconds 4485.62
+# HELP sunpower_pvs_system_usb_erase_count USB storage erase count.
+# TYPE sunpower_pvs_system_usb_erase_count gauge
+sunpower_pvs_system_usb_erase_count 0
+# HELP sunpower_pvs_up 1 if the last devices/list poll succeeded.
+# TYPE sunpower_pvs_up gauge
+sunpower_pvs_up 1
+# HELP sunpower_pvs_var_value Numeric VarServer variable without a dedicated metric (raw value).
+# TYPE sunpower_pvs_var_value gauge
+sunpower_pvs_var_value{name="/metrics/network/interface_report_request"} 0
+sunpower_pvs_var_value{name="/network/report/send"} 0

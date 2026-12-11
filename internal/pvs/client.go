@@ -175,7 +175,6 @@ func (c *Client) loginLocked(ctx context.Context) error {
 
 func (c *Client) tryLogin(ctx context.Context) error {
 	c.session = ""
-	c.varsCaches = map[string]bool{}
 	serial, err := c.serial.Serial(ctx)
 	if err != nil && serial == "" {
 		return err
@@ -292,8 +291,8 @@ func (c *Client) Vars(ctx context.Context, match string) (Vars, error) {
 }
 
 // VarsCached reads a VarServer named cache, creating it from match on first
-// use or whenever the device no longer knows it (caches do not survive a
-// re-login or a device reboot).
+// use or whenever the device no longer knows it. Caches are device-global
+// (they outlive the session that created them) but are lost on reboot.
 func (c *Client) VarsCached(ctx context.Context, cacheID, match string) (Vars, error) {
 	c.mu.Lock()
 	ready := c.varsCaches[cacheID]

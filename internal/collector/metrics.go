@@ -1,6 +1,10 @@
 package collector
 
-import "github.com/prometheus/client_golang/prometheus"
+import (
+	"strconv"
+
+	"github.com/prometheus/client_golang/prometheus"
+)
 
 // Namespace prefixes every metric. It matches the SunPower-era
 // sunpower-pvs-exporter so existing dashboards keep working.
@@ -28,11 +32,19 @@ type fieldSpec struct {
 	extra []string
 }
 
-func (s fieldSpec) factor() float64 {
-	if s.scale == 0 {
-		return 1
+// scaled multiplies a raw device value by a unit factor (0 means 1). The
+// result is rounded to 12 significant digits so that, e.g., 0.2674 kW is
+// exported as 267.4 W rather than 267.40000000000003; device values carry far
+// less precision than that.
+func scaled(v, factor float64) float64 {
+	if factor == 0 || factor == 1 {
+		return v
 	}
-	return s.scale
+	r, err := strconv.ParseFloat(strconv.FormatFloat(v*factor, 'g', 12, 64), 64)
+	if err != nil {
+		return v * factor
+	}
+	return r
 }
 
 const (
