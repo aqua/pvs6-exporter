@@ -1,0 +1,51 @@
+{
+	"result":	"succeed",
+	"networkstatus":	{
+		"interfaces":	[{
+				"interface":	"wan",
+				"internet":	"down",
+				"ipaddr":	"",
+				"link":	"disconnected",
+				"mode":	"wan",
+				"sms":	"unreachable",
+				"state":	"down"
+			}, {
+				"interface":	"plc",
+				"internet":	"down",
+				"ipaddr":	"",
+				"link":	"disconnected",
+				"pairing":	"unpaired",
+				"sms":	"unreachable",
+				"speed":	0,
+				"state":	"down"
+			}, {
+				"interface":	"sta0",
+				"internet":	"down",
+				"ipaddr":	"",
+				"sms":	"unreachable",
+				"ssid":	"SomeHomeWifi",
+				"status":	"disconnected"
+			}, {
+				"interface":	"cell",
+				"internet":	"up",
+				"ipaddr":	"10.0.0.2",
+				"is_alwayson":	false,
+				"is_primary":	true,
+				"link":	"connected",
+				"modem":	"MODEM_OK",
+				"provider":	"UNKNOWN",
+				"signal":	-87,
+				"sim":	"SIM_READY",
+				"sms":	"reachable",
+				"state":	"UP",
+				"status":	"REGISTERED"
+			}],
+		"system":	{
+			"interface":	"cell",
+			"interface_name":	"3g-cell",
+			"internet":	"up",
+			"sms":	"reachable"
+		},
+		"ts":	"1782072000"
+	}
+}
