@@ -30,6 +30,9 @@ type fieldSpec struct {
 	scale float64
 	// extra are label values appended after the per-device labels (e.g. leg).
 	extra []string
+	// cumulative marks lifetime totals, which stay correct when the device
+	// stops reporting; instantaneous readings do not (see emitFieldSpecs).
+	cumulative bool
 }
 
 // scaled multiplies a raw device value by a unit factor (0 means 1). The
@@ -71,7 +74,7 @@ var inverterSpecs = func() []fieldSpec {
 		{fam: f("dc_current_amperes", "Inverter DC (panel/MPPT) input current.", gauge), fields: []string{"i_mppt1_a"}},
 		{fam: f("dc_voltage_volts", "Inverter DC (panel/MPPT) input voltage.", gauge), fields: []string{"v_mppt1_v"}},
 		{fam: f("operating_frequency_hertz", "Inverter AC operating frequency.", gauge), fields: []string{"freq_hz"}},
-		{fam: f("energy_total_watt_hours", "Inverter lifetime energy produced.", gauge), fields: []string{"ltea_3phsum_kwh"}, scale: kilo},
+		{fam: f("energy_total_watt_hours", "Inverter lifetime energy produced.", gauge), fields: []string{"ltea_3phsum_kwh"}, scale: kilo, cumulative: true},
 		{fam: f("heatsink_temperature_celsius", "Inverter heatsink temperature.", gauge), fields: []string{"t_htsnk_degc"}},
 		{fam: f("status_indicator", "Inverter stat_ind status code as reported (0 is normal).", gauge), fields: []string{"stat_ind"}},
 	}

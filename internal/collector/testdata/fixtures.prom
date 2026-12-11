@@ -68,7 +68,6 @@ sunpower_pvs_inverter_ac_current_amperes{device_id="E00000000000001"} 1.09
 # HELP sunpower_pvs_inverter_ac_power_watts Inverter AC output power.
 # TYPE sunpower_pvs_inverter_ac_power_watts gauge
 sunpower_pvs_inverter_ac_power_watts{device_id="E00000000000001"} 267.4
-sunpower_pvs_inverter_ac_power_watts{device_id="E00000000000003"} 1.2
 # HELP sunpower_pvs_inverter_ac_voltage_volts Inverter AC voltage (line-to-neutral average).
 # TYPE sunpower_pvs_inverter_ac_voltage_volts gauge
 sunpower_pvs_inverter_ac_voltage_volts{device_id="E00000000000001"} 244.54
@@ -78,7 +77,6 @@ sunpower_pvs_inverter_dc_current_amperes{device_id="E00000000000001"} 4.97
 # HELP sunpower_pvs_inverter_dc_power_watts Inverter DC (panel/MPPT) input power.
 # TYPE sunpower_pvs_inverter_dc_power_watts gauge
 sunpower_pvs_inverter_dc_power_watts{device_id="E00000000000001"} 277.9
-sunpower_pvs_inverter_dc_power_watts{device_id="E00000000000003"} 1.9
 # HELP sunpower_pvs_inverter_dc_voltage_volts Inverter DC (panel/MPPT) input voltage.
 # TYPE sunpower_pvs_inverter_dc_voltage_volts gauge
 sunpower_pvs_inverter_dc_voltage_volts{device_id="E00000000000001"} 55.89
@@ -95,7 +93,6 @@ sunpower_pvs_inverter_operating_frequency_hertz{device_id="E00000000000001"} 60.
 # HELP sunpower_pvs_inverter_status_indicator Inverter stat_ind status code as reported (0 is normal).
 # TYPE sunpower_pvs_inverter_status_indicator gauge
 sunpower_pvs_inverter_status_indicator{device_id="E00000000000001"} 0
-sunpower_pvs_inverter_status_indicator{device_id="E00000000000003"} 3
 # HELP sunpower_pvs_last_poll_success_timestamp_seconds Exporter-host Unix time of the last successful poll of the endpoint.
 # TYPE sunpower_pvs_last_poll_success_timestamp_seconds gauge
 sunpower_pvs_last_poll_success_timestamp_seconds{endpoint="communication_interfaces"} 1.78207203e+09

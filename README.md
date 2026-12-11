@@ -71,7 +71,11 @@ A serial given by flag is never second-guessed.
 All metrics are prefixed `sunpower_pvs_`. Values are converted to base units:
 watts, watt-hours, bytes, seconds, and ratios rather than percent. When a
 device doesn't report a field (an inverter asleep at night, for example), the
-series is **omitted rather than exported as 0**.
+series is **omitted rather than exported as 0**. An inverter whose state is not
+`working` also has its instantaneous readings omitted. The PVS keeps repeating a
+disconnected inverter's last values, which would otherwise show a dead panel
+producing normally. Its lifetime energy, state and data age are still
+exported.
 
 ### Per inverter (`device_id` = inverter serial)
 

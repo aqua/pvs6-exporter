@@ -244,6 +244,23 @@ other fields appear in daylight.
 | `freq_hz` | AC frequency |
 | `stat_ind` | Status code (`0` = normal) |
 
+**Failure signatures** (tested by covering one panel and unplugging one
+inverter, in sun):
+
+| Situation | `STATE` | `DATATIME` | Telemetry in `devices/list` |
+|---|---|---|---|
+| Panel fully covered (dropcloth) | stays **`working`** | keeps updating | Live: AC about 4.6 W against about 195 W for its neighbours, DC still about 41–49 V, `stat_ind` 0 |
+| Inverter disconnected | `error` once its last sample is about **5 minutes** old (about 2 missed refreshes) | stops updating | **Last readings repeated indefinitely** (e.g. 186.9 W), with the device still listed |
+| Night | `error` | absent | absent |
+
+So a dead *panel* can only be detected by comparing its power with its
+neighbours, and a dead *inverter* by its state or data age. A consumer must
+not trust readings from an inverter in `error`.
+
+Inverter readings refresh about every **150 s**, even though the meters and
+the list itself update more often. AC and DC readings are not sampled at
+the same instant: under shading, AC was sometimes reported above DC.
+
 **Midday:** all 16 inverters were `working`, each with the same field set.
 Their `p_3phsum_kw` summed to within 0.2% of the production meter's
 `p_3phsum_kw` (2942 W vs 2948 W). Each inverter's `DATATIME` was 40–70 s

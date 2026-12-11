@@ -138,7 +138,12 @@ func (c *Collector) collectDevices(ch chan<- prometheus.Metric, s Snapshot) {
 		case pvs.DeviceTypeSupervisor:
 			specs, base = supervisorSpecs, []string{id}
 		}
-		used := emitFieldSpecs(ch, d, specs, base)
+		// An inverter that stops communicating (e.g. disconnected) goes to
+		// STATE=error but devices/list keeps repeating its last readings.
+		// Exporting those would show a dead panel producing normally, so
+		// only cumulative totals are kept for non-working inverters.
+		stale := typ == pvs.DeviceTypeInverter && d.State() != "working"
+		used := emitFieldSpecs(ch, d, specs, base, stale)
 		if c.opts.UnmappedFields {
 			emitUnmapped(ch, d, used)
 		}
@@ -159,12 +164,17 @@ func (c *Collector) collectDevices(ch chan<- prometheus.Metric, s Snapshot) {
 
 // emitFieldSpecs emits one sample per spec whose field is present and numeric
 // and returns the set of fields consumed. Absent fields (e.g. an inverter
-// asleep at night) produce no sample rather than a misleading zero.
-func emitFieldSpecs(ch chan<- prometheus.Metric, d pvs.Device, specs []fieldSpec, base []string) map[string]bool {
+// asleep at night) produce no sample rather than a misleading zero. If
+// cumulativeOnly is set, only cumulative specs are emitted; the other fields
+// are still reported as consumed so they do not reappear as unmapped.
+func emitFieldSpecs(ch chan<- prometheus.Metric, d pvs.Device, specs []fieldSpec, base []string, cumulativeOnly bool) map[string]bool {
 	used := map[string]bool{}
 	for _, sp := range specs {
 		for _, f := range sp.fields {
 			used[f] = true
+		}
+		if cumulativeOnly && !sp.cumulative {
+			continue
 		}
 		for _, f := range sp.fields {
 			v, ok := d.Float(f)

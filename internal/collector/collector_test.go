@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+	dto "github.com/prometheus/client_model/go"
 	"github.com/prometheus/common/expfmt"
 
 	"github.com/aqua/pvs6-exporter/internal/pvs"
@@ -187,7 +189,8 @@ func TestKeyValues(t *testing.T) {
 	}{
 		{"inverter kW to W", `sunpower_pvs_inverter_ac_power_watts{device_id="E00000000000001"} 267.4`},
 		{"inverter DC power from p_mppt1_kw", `sunpower_pvs_inverter_dc_power_watts{device_id="E00000000000001"} 277.9`},
-		{"inverter DC power from p_mpptsum_kw", `sunpower_pvs_inverter_dc_power_watts{device_id="E00000000000003"} 1.9`},
+		{"non-working inverter keeps lifetime energy", `sunpower_pvs_inverter_energy_total_watt_hours{device_id="E00000000000003"} 2.7015e+06`},
+		{"non-working inverter keeps data age", `sunpower_pvs_device_data_age_seconds{device_id="E00000000000003",device_type="Inverter"} 21600`},
 		{"inverter lifetime kWh to Wh", `sunpower_pvs_inverter_energy_total_watt_hours{device_id="E00000000000001"} 2.8123057e+06`},
 		{"stale inverter age", `sunpower_pvs_device_data_age_seconds{device_id="E00000000000003",device_type="Inverter"} 21600`},
 		{"meter mode label", `sunpower_pvs_power_meter_average_real_power_watts{device_id="PVS6M00000000c",mode="consumption"} -1250`},
@@ -216,6 +219,11 @@ func TestKeyValues(t *testing.T) {
 	}{
 		{"asleep inverter has no power sample", `inverter_ac_power_watts{device_id="E00000000000002"}`},
 		{"asleep inverter has no data age", `device_data_age_seconds{device_id="E00000000000002"`},
+		// E3 is in error but devices/list still carries its last readings.
+		{"stale inverter: no repeated power", `inverter_ac_power_watts{device_id="E00000000000003"}`},
+		{"stale inverter: no repeated DC power", `inverter_dc_power_watts{device_id="E00000000000003"}`},
+		{"stale inverter: no repeated status", `inverter_status_indicator{device_id="E00000000000003"}`},
+		{"stale inverter: suppressed fields not unmapped", `field="p_3phsum_kw"`},
 		{"zero livedata not exported as values", `sunpower_pvs_site_pv_power_watts`},
 		{"meter vars are not duplicated", `/sys/devices/meter/`},
 		{"identity fields not exported as values", `field="slave"`},
@@ -266,6 +274,53 @@ func TestDayCapture(t *testing.T) {
 	}
 	if meter < 1000 || sum < 0.95*meter || sum > 1.05*meter {
 		t.Errorf("sum of inverter AC power %.0f W vs production meter %.0f W: want within 5%%", sum, meter)
+	}
+}
+
+func TestEmitFieldSpecs(t *testing.T) {
+	fam := newFamily("test_watts", "test", gauge, "device_id")
+	cum := newFamily("test_total", "test", gauge, "device_id")
+	specs := []fieldSpec{
+		{fam: fam, fields: []string{"new", "old"}, scale: kilo},
+		{fam: cum, fields: []string{"lifetime"}, cumulative: true},
+	}
+	tests := []struct {
+		name           string
+		fields         map[string]string
+		cumulativeOnly bool
+		want           map[string]float64 // metric name -> value
+	}{
+		{"first alternative wins", map[string]string{"new": "0.5", "old": "0.9"}, false, map[string]float64{"test_watts": 500}},
+		{"falls back to second", map[string]string{"old": "0.9"}, false, map[string]float64{"test_watts": 900}},
+		{"non-numeric skipped", map[string]string{"new": "N/A", "old": "0.25"}, false, map[string]float64{"test_watts": 250}},
+		{"absent emits nothing", map[string]string{}, false, map[string]float64{}},
+		{"cumulative only", map[string]string{"new": "0.5", "lifetime": "12"}, true, map[string]float64{"test_total": 12}},
+		{"both", map[string]string{"new": "0.5", "lifetime": "12"}, false, map[string]float64{"test_watts": 500, "test_total": 12}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ch := make(chan prometheus.Metric, 10)
+			used := emitFieldSpecs(ch, pvs.Device{Fields: tt.fields}, specs, []string{"X"}, tt.cumulativeOnly)
+			close(ch)
+			got := map[string]float64{}
+			for m := range ch {
+				var pb dto.Metric
+				if err := m.Write(&pb); err != nil {
+					t.Fatal(err)
+				}
+				name := strings.TrimPrefix(m.Desc().String(), `Desc{fqName: "`+Namespace+"_")
+				name = name[:strings.IndexByte(name, '"')]
+				got[name] = pb.GetGauge().GetValue()
+			}
+			if fmt.Sprint(got) != fmt.Sprint(tt.want) {
+				t.Errorf("emitted %v, want %v", got, tt.want)
+			}
+			for _, f := range []string{"new", "old", "lifetime"} {
+				if !used[f] {
+					t.Errorf("field %q not reported as used", f)
+				}
+			}
+		})
 	}
 }
 
