@@ -1,0 +1,31 @@
+[Unit]
+Description=Prometheus exporter for SunPower PVS6 (SunStrong firmware)
+Documentation=https://github.com/aqua/pvs6-exporter
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+# The serial cache lives in $CACHE_DIRECTORY (/var/cache/pvs6-exporter).
+CacheDirectory=pvs6-exporter
+EnvironmentFile=-/etc/default/pvs6-exporter
+ExecStart=/usr/local/bin/pvs6-exporter -pvs.serial-cache=${CACHE_DIRECTORY}/serial $ARGS
+Restart=always
+RestartSec=10s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
