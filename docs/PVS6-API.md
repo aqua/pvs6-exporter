@@ -49,10 +49,11 @@ To log out (optional): `GET /auth?logout` with the same Authorization header.
   only once.
 - Several sessions can be valid at once. Logging in again does not invalidate
   earlier sessions.
-- Lifetime: sessions in use every 30 s, and sessions left idle for up to
-  12 minutes, stayed valid in testing. One session left idle somewhat longer
-  had expired. Assume sessions expire and re-authenticate whenever a request
-  is rejected.
+- Lifetime is not well characterized. In testing, a session used every 30 s
+  stayed valid for 25+ minutes, and sessions idle for 21 minutes were still
+  valid. But one earlier session was rejected after about 13 minutes, for
+  reasons not determined. Treat sessions as able to expire at any time, and
+  log in again whenever a request is rejected.
 
 ### Finding the serial without the sticker
 
