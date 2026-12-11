@@ -25,11 +25,12 @@ type Collector struct {
 	poller *Poller
 	opts   Options
 	now    func() time.Time
+	mono   *monotonic
 }
 
 // New builds a Collector.
 func New(p *Poller, opts Options) *Collector {
-	return &Collector{poller: p, opts: opts, now: time.Now}
+	return &Collector{poller: p, opts: opts, now: time.Now, mono: newMonotonic()}
 }
 
 // Describe is intentionally empty: the set of series depends on what the
@@ -143,7 +144,7 @@ func (c *Collector) collectDevices(ch chan<- prometheus.Metric, s Snapshot) {
 		// Exporting those would show a dead panel producing normally, so
 		// only cumulative totals are kept for non-working inverters.
 		stale := typ == pvs.DeviceTypeInverter && d.State() != "working"
-		used := emitFieldSpecs(ch, d, specs, base, stale)
+		used := emitFieldSpecs(ch, d, specs, base, stale, c.mono)
 		if c.opts.UnmappedFields {
 			emitUnmapped(ch, d, used)
 		}
@@ -167,7 +168,9 @@ func (c *Collector) collectDevices(ch chan<- prometheus.Metric, s Snapshot) {
 // asleep at night) produce no sample rather than a misleading zero. If
 // cumulativeOnly is set, only cumulative specs are emitted; the other fields
 // are still reported as consumed so they do not reappear as unmapped.
-func emitFieldSpecs(ch chan<- prometheus.Metric, d pvs.Device, specs []fieldSpec, base []string, cumulativeOnly bool) map[string]bool {
+// Cumulative values pass through mono (if non-nil) to absorb small device-side
+// counter regressions.
+func emitFieldSpecs(ch chan<- prometheus.Metric, d pvs.Device, specs []fieldSpec, base []string, cumulativeOnly bool, mono *monotonic) map[string]bool {
 	used := map[string]bool{}
 	for _, sp := range specs {
 		for _, f := range sp.fields {
@@ -182,7 +185,11 @@ func emitFieldSpecs(ch chan<- prometheus.Metric, d pvs.Device, specs []fieldSpec
 				continue
 			}
 			labels := append(append([]string{}, base...), sp.extra...)
-			emit(ch, sp.fam.desc, sp.fam.typ, scaled(v, sp.scale), labels...)
+			x := scaled(v, sp.scale)
+			if sp.cumulative && mono != nil {
+				x = mono.apply(sp.fam.desc.String()+"\x00"+strings.Join(labels, "\x00"), x)
+			}
+			emit(ch, sp.fam.desc, sp.fam.typ, x, labels...)
 			break
 		}
 	}

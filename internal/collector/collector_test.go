@@ -300,7 +300,7 @@ func TestEmitFieldSpecs(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ch := make(chan prometheus.Metric, 10)
-			used := emitFieldSpecs(ch, pvs.Device{Fields: tt.fields}, specs, []string{"X"}, tt.cumulativeOnly)
+			used := emitFieldSpecs(ch, pvs.Device{Fields: tt.fields}, specs, []string{"X"}, tt.cumulativeOnly, nil)
 			close(ch)
 			got := map[string]float64{}
 			for m := range ch {
@@ -319,6 +319,63 @@ func TestEmitFieldSpecs(t *testing.T) {
 				if !used[f] {
 					t.Errorf("field %q not reported as used", f)
 				}
+			}
+		})
+	}
+}
+
+// TestInverterEnergyRegression replays the lifetime-energy readings observed
+// when an inverter was unplugged and reconnected: its counter came back 6.3 Wh
+// lower, which Prometheus would read as a reset.
+func TestInverterEnergyRegression(t *testing.T) {
+	now := fixedNow
+	api := loadFixtures(t)
+	p := newTestPoller(api, &now)
+	c := newTestCollector(p, &now, Options{})
+
+	steps := []struct {
+		kwh  string  // ltea_3phsum_kwh reported for E00000000000001
+		want float64 // exported watt-hours
+	}{
+		{"2667.0150", 2667015.0},
+		{"2667.0087", 2667015.0}, // regressed after reconnect: held
+		{"2667.0124", 2667015.0}, // still below the high-water mark
+		{"2667.0164", 2667016.4}, // caught up: live again
+		{"5.0000", 5000},         // large drop: a genuine reset, passed through
+		{"5.0100", 5010},
+	}
+	for i, st := range steps {
+		api.devices.Devices[3].Fields["ltea_3phsum_kwh"] = st.kwh
+		p.PollOnce(context.Background())
+		got := gaugeValue(t, c, "sunpower_pvs_inverter_energy_total_watt_hours", map[string]string{"device_id": "E00000000000001"})
+		if got != st.want {
+			t.Errorf("step %d (%s kWh): exported %v, want %v", i, st.kwh, got, st.want)
+		}
+	}
+}
+
+func TestMonotonic(t *testing.T) {
+	tests := []struct {
+		name string
+		in   []float64
+		want []float64
+	}{
+		{"increasing", []float64{1, 2, 3}, []float64{1, 2, 3}},
+		{"small dip held", []float64{100, 94, 99, 101}, []float64{100, 100, 100, 101}},
+		{"dip at threshold held", []float64{2000, 1000}, []float64{2000, 2000}},
+		{"large drop passes", []float64{5000, 3999, 4000}, []float64{5000, 3999, 4000}},
+		{"flat", []float64{7, 7}, []float64{7, 7}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := newMonotonic()
+			for i, v := range tt.in {
+				if got := m.apply("k", v); got != tt.want[i] {
+					t.Errorf("apply #%d(%v) = %v, want %v", i, v, got, tt.want[i])
+				}
+			}
+			if got := m.apply("other", 1); got != 1 {
+				t.Errorf("keys not independent: %v", got)
 			}
 		})
 	}

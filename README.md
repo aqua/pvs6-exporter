@@ -166,6 +166,42 @@ that clock drifts or can be wrong outright. The exporter therefore:
 
 ## Example alerts
 
+These rules were tuned against a real winter day on a 16-panel system
+(December, San Francisco). That day included a dropcloth over one panel, one
+inverter unplugged and re-plugged, a 90-minute chimney shadow, and
+late-afternoon shading across seven panels. The table shows what each rule
+did:
+
+| Event | Signature | `PanelDead` | `InverterOffline` | `PanelLowDailyEnergy` |
+|---|---|---|---|---|
+| Panel covered, 45 min | `working`, **0.02** × median | fires (after 20 min) | — | — (0.92 of median for the day) |
+| Inverter unplugged, 20 min | `error` after ~5 min; last readings repeated by the PVS | — | fires (after 10 min) | — |
+| Chimney shadow, ~90 min | `working`, down to **0.09** × median | — | — | — (0.77 for the day) |
+| Afternoon shading, 7 panels | `working`, 0.21–0.57 × median | — | — | — |
+| Re-plugged inverter | `working` again ~8 min after reconnect (grid-reconnect delay), ramps from 0 W | — | clears | — |
+
+**How the rules were chosen:**
+
+- **A dead panel only shows up as low power.** A fully covered panel's
+  inverter stays `working`, reports fresh data and `stat_ind` 0, and puts out
+  a few watts. So the only signal is its power compared with its neighbours'.
+  The threshold has to sit below the deepest *shade*: 0.02 for the cloth
+  against 0.09 for the chimney shadow. The margin is thin, so check your own
+  site's shading minimum with
+  `min_over_time((sunpower_pvs_inverter_ac_power_watts / on() group_left() quantile(0.5, sunpower_pvs_inverter_ac_power_watts))[1d:1m])`.
+  Revisit in summer, when the shadows move.
+- **A dead inverter shows up as a change of state, not low power.** The PVS
+  marks it `error` after about 5 minutes and keeps repeating its last
+  readings. The exporter drops those readings, but the state is the reliable
+  signal. The rule requires most peers to be `working` and the median above
+  50 W, so dusk (when shaded panels sleep first) and grid outages (when all
+  inverters drop together) don't fire it.
+- **Underperformance is best judged on daily energy.** Shading pushed
+  instantaneous power below 0.6 × median for 54 minutes and more on the
+  shaded panels, and summer shadows last longer. A daily total smooths that
+  out: the most-shaded panel still made 77% of the median panel's energy. A
+  `for: 2h` power rule is therefore not used.
+
 ```yaml
 groups:
 - name: pvs6
@@ -173,26 +209,50 @@ groups:
   - alert: PVS6Down
     expr: sunpower_pvs_up == 0
     for: 10m
+
+  # Inverter stopped communicating (failed, disconnected, tripped) while its
+  # peers are producing.
+  - alert: InverterOffline
+    expr: |
+      sunpower_pvs_device_state{device_type="Inverter"} == 0
+      and on() (sum(sunpower_pvs_device_state{device_type="Inverter"})
+                > 0.5 * count(sunpower_pvs_device_state{device_type="Inverter"}))
+      and on() (quantile(0.5, sunpower_pvs_inverter_ac_power_watts) > 50)
+    for: 10m
+
+  # Inverter dropped out of the PVS device list entirely.
   - alert: InverterMissing
     expr: sunpower_pvs_device_present{device_type="Inverter"} == 0
     for: 30m
-  # During daylight, an inverter not reporting while its peers are.
-  - alert: InverterNotProducing
-    expr: |
-      sunpower_pvs_device_state{device_type="Inverter"} == 0
-      and on() (sum(sunpower_pvs_device_state{device_type="Inverter"}) > 0)
-    for: 1h
-  # A panel producing well below the median of the array.
-  - alert: InverterUnderperforming
+
+  # Panel producing essentially nothing while its inverter reports normally
+  # (covered, broken, disconnected on the DC side).
+  - alert: PanelDead
     expr: |
       sunpower_pvs_inverter_ac_power_watts
-        < on() group_left() (0.6 * quantile(0.5, sunpower_pvs_inverter_ac_power_watts))
+        < on() group_left() (0.05 * quantile(0.5, sunpower_pvs_inverter_ac_power_watts))
       and on() (quantile(0.5, sunpower_pvs_inverter_ac_power_watts) > 50)
+    for: 20m
+
+  # Panel's energy over the last day well below the median panel's: chronic
+  # soiling, degradation, new shading.
+  - alert: PanelLowDailyEnergy
+    expr: |
+      increase(sunpower_pvs_inverter_energy_total_watt_hours[1d])
+        < on() group_left() (0.5 * quantile(0.5, increase(sunpower_pvs_inverter_energy_total_watt_hours[1d])))
     for: 2h
+
   # The PVS has found a way back onto the Internet (WAN, Wi-Fi, PLC or cellular).
   - alert: PVS6InternetReachable
     expr: sunpower_pvs_communication_interface_internet_up == 1
 ```
+
+`PanelLowDailyEnergy` depends on the lifetime-energy counter only ever going
+up. AC modules lose a few watt-hours from that counter when they lose power.
+The exporter absorbs such drops (up to 1 kWh) by holding the previous highest
+value, so Prometheus doesn't mistake them for a counter reset. That holds only
+within one exporter run: if the exporter restarts during the few minutes
+after a reconnect, one spurious reset is still possible.
 
 ## Deployment
 

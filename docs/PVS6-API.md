@@ -254,7 +254,20 @@ inverter, in sun):
 | Night | `error` | absent | absent |
 
 So a dead *panel* can only be detected by comparing its power with its
-neighbours, and a dead *inverter* by its state or data age. A consumer must
+neighbours, and a dead *inverter* by its state or data age.
+
+**Lifetime-energy regression:** after the inverter was reconnected, its
+`ltea_3phsum_kwh` resumed **6.3 Wh below** the last value it had reported
+before disconnection (2667.0150 → 2667.0087). The module evidently saves the
+counter only periodically and loses whatever accumulated since the last save.
+The next samples rose again normally. Any consumer that treats the field as a
+monotonic counter (Prometheus `increase()`/`rate()`) must absorb such small
+drops, or a single one reads as the whole lifetime (about 2.67 MWh) being
+produced at once.
+
+**Recovery:** after reconnection the inverter returned to `working` after
+about **8 minutes** (consistent with the standard grid-reconnect delay). It
+first reported 0 W, then ramped up. A consumer must
 not trust readings from an inverter in `error`.
 
 Inverter readings refresh about every **150 s**, even though the meters and
