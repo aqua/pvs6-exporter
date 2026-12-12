@@ -163,6 +163,71 @@ create the cache again whenever it gets `0x0040`.
 `match=inverter/data` (per-inverter JSON in pypvs's `LocalAPI.md`) returned
 nothing on the test unit. The per-inverter vars above hold the same readings.
 
+### Reading the field names
+
+The meter and inverter field names look like gibberish, but they are
+abbreviations run together in a fixed order: quantity, then which phase or
+point, then unit. The VarServer writes them in camelCase (`p3phsumKw`), and
+`devices/list` (§5) writes the same names in snake_case (`p_3phsum_kw`).
+
+| Part | Meaning |
+|---|---|
+| `p` | Real (active) power |
+| `q` | Reactive power |
+| `s` | Apparent power |
+| `i` | Current |
+| `v` | Voltage |
+| `t` | Temperature |
+| `freq` | AC line frequency |
+| `3phsum` | Summed over all phases (the total; on a split-phase home system, both legs) |
+| `3phavg` | Averaged over all phases |
+| `1`, `2` | Leg 1 or leg 2 of a split-phase (120/240 V) service |
+| `ln`, `1n`, `2n` | Measured line-to-neutral (any leg, leg 1, leg 2) |
+| `12` | Measured line-to-line, leg 1 to leg 2 (the 240 V figure) |
+| `Mppt1` | DC input 1 of the inverter, i.e. the panel. Named after its maximum power point tracker (MPPT); these modules have one |
+| `Htsnk` | Heatsink (the inverter's internal temperature point) |
+| `ltea` | Lifetime total energy accumulated |
+| `net`, `pos`, `neg` | Lifetime energy net, in the positive direction, or in the negative direction |
+| `tot` | Total |
+| `Pf` / `pf` | Power factor |
+| `Rto` | Ratio (unitless) |
+| `ct`, `Scl`, `Fctr` | Current transformer (the clamp-on sensor), scale, factor |
+| `Kw`, `Kvar`, `Kva`, `Kwh` | Units: kilowatts, kilovolt-amperes reactive, kilovolt-amperes, kilowatt-hours |
+| `A`, `V`, `Hz`, `Degc` | Units: amperes, volts, hertz, degrees Celsius |
+
+Every field, decoded:
+
+| VarServer name | `devices/list` name | Meaning | Unit | On |
+|---|---|---|---|---|
+| `p3phsumKw` | `p_3phsum_kw` | Real power, total | kW | meter, inverter (AC output) |
+| `q3phsumKvar` | `q_3phsum_kvar` | Reactive power, total | kvar | meter |
+| `s3phsumKva` | `s_3phsum_kva` | Apparent power, total | kVA | meter |
+| `totPfRto` | `tot_pf_rto` | Power factor (real ÷ apparent) | ratio | meter |
+| `freqHz` | `freq_hz` | AC frequency | Hz | meter, inverter |
+| `v12V` | `v12_v` | Voltage, leg 1 to leg 2 | V | meter |
+| `v1nV`, `v2nV` | `v1n_v`, `v2n_v` | Voltage, each leg to neutral | V | meter (consumption) |
+| — | `i_a` | Current | A | meter (production) |
+| `i1A`, `i2A` | `i1_a`, `i2_a` | Current on each leg | A | meter |
+| `p1Kw`, `p2Kw` | `p1_kw`, `p2_kw` | Real power on each leg | kW | meter |
+| `netLtea3phsumKwh` | `net_ltea_3phsum_kwh` | Lifetime net energy (can be negative) | kWh | meter |
+| `posLtea3phsumKwh`, `negLtea3phsumKwh` | `pos_ltea_3phsum_kwh`, `neg_ltea_3phsum_kwh` | Lifetime energy in each direction | kWh | meter |
+| `ctSclFctr` | `ct_scl_fctr` (also `CAL0`) | Current-transformer rating | A | meter |
+| `i3phsumA` | `i_3phsum_a` | AC output current | A | inverter |
+| `vln3phavgV` | `vln_3phavg_v` | AC voltage, line-to-neutral, averaged | V | inverter |
+| `pMppt1Kw` | `p_mppt1_kw` (older firmware `p_mpptsum_kw`) | DC input power from the panel | kW | inverter |
+| `vMppt1V`, `iMppt1A` | `v_mppt1_v`, `i_mppt1_a` | DC input voltage and current from the panel | V, A | inverter |
+| `ltea3phsumKwh` | `ltea_3phsum_kwh` | Lifetime energy produced | kWh | inverter |
+| `tHtsnkDegc` | `t_htsnk_degc` | Heatsink temperature | °C | inverter |
+| — | `stat_ind` | Status indicator code (0 = normal) | code | inverter |
+| `prodMdlNm` | `MODEL` | Product model name | — | meter, inverter |
+| `sn` | `SERIAL` | Serial number | — | meter, inverter |
+| `msmtEps` | `DATATIME` | Time of the measurement (ISO-8601, device clock) | — | meter, inverter |
+
+The `3ph` names are inherited from three-phase commercial equipment. On a
+residential split-phase service, "sum" is simply the total across both legs.
+On the inverters, the `3phsum` and `3phavg` values are just the module's one
+AC output.
+
 ---
 
 ## 5. `devices/list`: the primary data source
