@@ -277,3 +277,12 @@ This exporter builds on the work of others:
 
 SunPower and SunStrong are trademarks of their respective owners. This project
 is not affiliated with either.
+
+## License
+
+This project is the work of a large language model, supervised by a human and
+whose specifications were informed by the work of others (see
+[Credits](#credits)). As of this writing in late 2026, the legal
+copyrightability of works created by LLMs remains uncertain. To the extent
+copyright ultimately can attach to LLM-created works, it is offered to the
+public under the terms of the MIT license (see [LICENSE](LICENSE)).
