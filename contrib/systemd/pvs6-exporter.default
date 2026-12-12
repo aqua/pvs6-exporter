@@ -1,0 +1,13 @@
+# /etc/default/pvs6-exporter: environment for pvs6-exporter.service.
+# Any PVS6_EXPORTER_* variable may be set here; see README.md.
+
+#PVS6_EXPORTER_PVS_URL=https://172.27.153.1
+#PVS6_EXPORTER_POLL_INTERVAL=30s
+#PVS6_EXPORTER_LISTEN_ADDRESS=:9110
+
+# Optional: the PVS6 serial number (the password is its last 5 characters).
+# If unset, it is read from the device and cached.
+#PVS6_EXPORTER_SERIAL=
+
+# Extra command-line flags.
+ARGS=""

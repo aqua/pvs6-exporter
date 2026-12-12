@@ -25,11 +25,12 @@ type Collector struct {
 	poller *Poller
 	opts   Options
 	now    func() time.Time
+	mono   *monotonic
 }
 
 // New builds a Collector.
 func New(p *Poller, opts Options) *Collector {
-	return &Collector{poller: p, opts: opts, now: time.Now}
+	return &Collector{poller: p, opts: opts, now: time.Now, mono: newMonotonic()}
 }
 
 // Describe is intentionally empty: the set of series depends on what the
@@ -138,7 +139,12 @@ func (c *Collector) collectDevices(ch chan<- prometheus.Metric, s Snapshot) {
 		case pvs.DeviceTypeSupervisor:
 			specs, base = supervisorSpecs, []string{id}
 		}
-		used := emitFieldSpecs(ch, d, specs, base)
+		// An inverter that stops communicating (e.g. disconnected) goes to
+		// STATE=error but devices/list keeps repeating its last readings.
+		// Exporting those would show a dead panel producing normally, so
+		// only cumulative totals are kept for non-working inverters.
+		stale := typ == pvs.DeviceTypeInverter && d.State() != "working"
+		used := emitFieldSpecs(ch, d, specs, base, stale, c.mono)
 		if c.opts.UnmappedFields {
 			emitUnmapped(ch, d, used)
 		}
@@ -159,12 +165,19 @@ func (c *Collector) collectDevices(ch chan<- prometheus.Metric, s Snapshot) {
 
 // emitFieldSpecs emits one sample per spec whose field is present and numeric
 // and returns the set of fields consumed. Absent fields (e.g. an inverter
-// asleep at night) produce no sample rather than a misleading zero.
-func emitFieldSpecs(ch chan<- prometheus.Metric, d pvs.Device, specs []fieldSpec, base []string) map[string]bool {
+// asleep at night) produce no sample rather than a misleading zero. If
+// cumulativeOnly is set, only cumulative specs are emitted; the other fields
+// are still reported as consumed so they do not reappear as unmapped.
+// Cumulative values pass through mono (if non-nil) to absorb small device-side
+// counter regressions.
+func emitFieldSpecs(ch chan<- prometheus.Metric, d pvs.Device, specs []fieldSpec, base []string, cumulativeOnly bool, mono *monotonic) map[string]bool {
 	used := map[string]bool{}
 	for _, sp := range specs {
 		for _, f := range sp.fields {
 			used[f] = true
+		}
+		if cumulativeOnly && !sp.cumulative {
+			continue
 		}
 		for _, f := range sp.fields {
 			v, ok := d.Float(f)
@@ -172,7 +185,11 @@ func emitFieldSpecs(ch chan<- prometheus.Metric, d pvs.Device, specs []fieldSpec
 				continue
 			}
 			labels := append(append([]string{}, base...), sp.extra...)
-			emit(ch, sp.fam.desc, sp.fam.typ, v*sp.factor(), labels...)
+			x := scaled(v, sp.scale)
+			if sp.cumulative && mono != nil {
+				x = mono.apply(sp.fam.desc.String()+"\x00"+strings.Join(labels, "\x00"), x)
+			}
+			emit(ch, sp.fam.desc, sp.fam.typ, x, labels...)
 			break
 		}
 	}
@@ -211,7 +228,7 @@ func (c *Collector) collectVars(ch chan<- prometheus.Metric, v pvs.Vars) {
 	for _, sp := range varSpecs {
 		used[sp.name] = true
 		if x, ok := v.Float(sp.name); ok {
-			emit(ch, sp.fam.desc, sp.fam.typ, x*sp.scale)
+			emit(ch, sp.fam.desc, sp.fam.typ, scaled(x, sp.scale))
 		}
 	}
 
@@ -226,7 +243,7 @@ func (c *Collector) collectVars(ch chan<- prometheus.Metric, v pvs.Vars) {
 			continue
 		}
 		if x, ok := v.Float(sp.name); ok {
-			emit(ch, sp.fam.desc, sp.fam.typ, x*sp.scale)
+			emit(ch, sp.fam.desc, sp.fam.typ, scaled(x, sp.scale))
 		}
 	}
 
@@ -253,8 +270,10 @@ func (c *Collector) collectVars(ch chan<- prometheus.Metric, v pvs.Vars) {
 		}
 		if !c.opts.UnmappedFields || used[name] ||
 			strings.HasPrefix(name, "/sys/info/") ||
-			// Per-meter vars duplicate devices/list (which is fresher).
-			strings.HasPrefix(name, "/sys/devices/meter/") {
+			// Per-device vars (/sys/devices/meter/N, /sys/devices/inverter/N;
+			// the latter only exist while inverters are awake) duplicate
+			// devices/list, which refreshes more often.
+			strings.HasPrefix(name, "/sys/devices/") {
 			continue
 		}
 		if x, ok := numeric(v[name]); ok {
