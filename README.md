@@ -10,7 +10,7 @@ It is written for operators who keep the PVS6 **off the Internet**. With no
 vendor security support and no time sync, the device's clock is not trusted
 (see [Clock handling](#clock-handling)).
 
-- Polls the PVS6 on its own schedule (`-pvs.poll-interval`), so Prometheus
+- Polls the PVS6 on its own schedule (`-pvs-poll-interval`), so Prometheus
   scrapes never reach the device.
 - Logs in with the owner credential derived from the serial number, and logs in
   again when the session expires.
@@ -26,7 +26,7 @@ The device protocol is documented in [docs/PVS6-API.md](docs/PVS6-API.md).
 
 ```sh
 go build ./cmd/pvs6-exporter
-./pvs6-exporter -pvs.url https://172.27.153.1
+./pvs6-exporter -pvs-url https://172.27.153.1
 curl -s localhost:9110/metrics | grep sunpower_pvs_inverter_ac_power_watts
 ```
 
@@ -41,23 +41,23 @@ empty variable counts as unset.
 
 | Flag | Env (`PVS6_EXPORTER_…`) | Default | Meaning |
 |---|---|---|---|
-| `-web.listen-address` | `LISTEN_ADDRESS` | `:9110` | Where to serve `/metrics` |
-| `-pvs.url` | `PVS_URL` | `https://172.27.153.1` | PVS6 base URL (http also works) |
-| `-pvs.serial` | `SERIAL` | *(empty)* | PVS6 serial number. The password is its last 5 characters. If empty, it is read from the device |
-| `-pvs.serial-cache` | `SERIAL_CACHE` | `$XDG_CACHE_HOME/pvs6-exporter/serial` | Where to cache a device-fetched serial (mode 0600). Empty disables on-disk caching |
-| `-pvs.poll-interval` | `POLL_INTERVAL` | `30s` | Poll period (minimum 5s). The PVS scans its devices about every 30s, so polling faster gains little |
-| `-pvs.timeout` | `TIMEOUT` | `20s` | Per-request timeout. `devices/list` takes about 5s on a 16-inverter system |
-| `-pvs.max-staleness` | `MAX_STALENESS` | 3 × interval | Stop exporting an endpoint's data this long after its last successful poll |
-| `-pvs.insecure-skip-verify` | `INSECURE_SKIP_VERIFY` | `true` | Skip TLS verification (the PVS cert is self-signed) |
-| `-collector.unmapped-fields` | `UNMAPPED_FIELDS` | `true` | Also export numeric fields that have no dedicated metric (see below) |
-| `-log.level` | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
+| `-web-listen-address` | `LISTEN_ADDRESS` | `:9110` | Where to serve `/metrics` |
+| `-pvs-url` | `PVS_URL` | `https://172.27.153.1` | PVS6 base URL (http also works) |
+| `-pvs-serial` | `SERIAL` | *(empty)* | PVS6 serial number. The password is its last 5 characters. If empty, it is read from the device |
+| `-pvs-serial-cache` | `SERIAL_CACHE` | `$XDG_CACHE_HOME/pvs6-exporter/serial` | Where to cache a device-fetched serial (mode 0600). Empty disables on-disk caching |
+| `-pvs-poll-interval` | `POLL_INTERVAL` | `30s` | Poll period (minimum 5s). The PVS scans its devices about every 30s, so polling faster gains little |
+| `-pvs-timeout` | `TIMEOUT` | `20s` | Per-request timeout. `devices/list` takes about 5s on a 16-inverter system |
+| `-pvs-max-staleness` | `MAX_STALENESS` | 3 × interval | Stop exporting an endpoint's data this long after its last successful poll |
+| `-pvs-insecure-skip-verify` | `INSECURE_SKIP_VERIFY` | `true` | Skip TLS verification (the PVS cert is self-signed) |
+| `-collector-unmapped-fields` | `UNMAPPED_FIELDS` | `true` | Also export numeric fields that have no dedicated metric (see below) |
+| `-log-level` | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 
 ### Credentials
 
 The firmware's owner login is `ssm_owner` / *last five characters of the PVS6
 serial*. Where the serial comes from, in order of preference:
 
-1. `-pvs.serial` / `PVS6_EXPORTER_SERIAL`, if set.
+1. `-pvs-serial` / `PVS6_EXPORTER_SERIAL`, if set.
 2. The cache file.
 3. The device itself, which reports its serial without authentication. The
    result is written to the cache file.

@@ -26,7 +26,7 @@ func TestParseFlags(t *testing.T) {
 		},
 		{
 			name: "flags",
-			args: []string{"-pvs.poll-interval=1m", "-pvs.serial=ZT000000000000000001", "-pvs.url=http://10.0.0.5", "-collector.unmapped-fields=false"},
+			args: []string{"-pvs-poll-interval=1m", "-pvs-serial=ZT000000000000000001", "-pvs-url=http://10.0.0.5", "-collector-unmapped-fields=false"},
 			check: func(t *testing.T, c *config) {
 				if c.interval != time.Minute || c.maxStaleness != 3*time.Minute || c.serial != "ZT000000000000000001" || c.pvsURL != "http://10.0.0.5" || c.unmapped {
 					t.Errorf("got %+v", c)
@@ -44,7 +44,7 @@ func TestParseFlags(t *testing.T) {
 		},
 		{
 			name: "flag overrides env",
-			args: []string{"-pvs.poll-interval=20s"},
+			args: []string{"-pvs-poll-interval=20s"},
 			env:  map[string]string{"PVS6_EXPORTER_POLL_INTERVAL": "45s"},
 			check: func(t *testing.T, c *config) {
 				if c.interval != 20*time.Second {
@@ -54,7 +54,7 @@ func TestParseFlags(t *testing.T) {
 		},
 		{
 			name: "explicit staleness kept",
-			args: []string{"-pvs.max-staleness=10m"},
+			args: []string{"-pvs-max-staleness=10m"},
 			check: func(t *testing.T, c *config) {
 				if c.maxStaleness != 10*time.Minute {
 					t.Errorf("staleness %v", c.maxStaleness)
@@ -63,8 +63,8 @@ func TestParseFlags(t *testing.T) {
 		},
 		{name: "bad env duration", env: map[string]string{"PVS6_EXPORTER_POLL_INTERVAL": "soon"}, wantErr: true},
 		{name: "bad env bool", env: map[string]string{"PVS6_EXPORTER_UNMAPPED_FIELDS": "maybe"}, wantErr: true},
-		{name: "interval too short", args: []string{"-pvs.poll-interval=1s"}, wantErr: true},
-		{name: "serial too short", args: []string{"-pvs.serial=1234"}, wantErr: true},
+		{name: "interval too short", args: []string{"-pvs-poll-interval=1s"}, wantErr: true},
+		{name: "serial too short", args: []string{"-pvs-serial=1234"}, wantErr: true},
 		{name: "unknown flag", args: []string{"-nope"}, wantErr: true},
 	}
 	for _, tt := range tests {

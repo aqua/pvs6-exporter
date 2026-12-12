@@ -10,7 +10,7 @@ DynamicUser=yes
 # The serial cache lives in $CACHE_DIRECTORY (/var/cache/pvs6-exporter).
 CacheDirectory=pvs6-exporter
 EnvironmentFile=-/etc/default/pvs6-exporter
-ExecStart=/usr/local/bin/pvs6-exporter -pvs.serial-cache=${CACHE_DIRECTORY}/serial $ARGS
+ExecStart=/usr/local/bin/pvs6-exporter -pvs-serial-cache=${CACHE_DIRECTORY}/serial $ARGS
 Restart=always
 RestartSec=10s
 NoNewPrivileges=yes
