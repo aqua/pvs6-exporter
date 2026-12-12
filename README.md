@@ -176,8 +176,9 @@ did:
 |---|---|---|---|---|
 | Panel covered, 45 min | `working`, **0.02** × median | fires (after 20 min) | — | — (0.92 of median for the day) |
 | Inverter unplugged, 20 min | `error` after ~5 min; last readings repeated by the PVS | — | fires (after 10 min) | — |
-| Chimney shadow, ~90 min | `working`, down to **0.09** × median | — | — | — (0.77 for the day) |
-| Afternoon shading, 7 panels | `working`, 0.21–0.57 × median | — | — | — |
+| Chimney shadow, ~90 min | `working`, down to **0.094** × median | — | — | — (0.77 for the day) |
+| Afternoon shading, 7 panels, until the whole roof went into shade (~14:40) | `working`, down to **0.071** × median | — | — | — |
+| Dusk (median below 50 W from 14:40) | inverters sleep one by one | — (guarded) | — (guarded) | — |
 | Re-plugged inverter | `working` again ~8 min after reconnect (grid-reconnect delay), ramps from 0 W | — | clears | — |
 
 **How the rules were chosen:**
@@ -185,9 +186,11 @@ did:
 - **A dead panel only shows up as low power.** A fully covered panel's
   inverter stays `working`, reports fresh data and `stat_ind` 0, and puts out
   a few watts. So the only signal is its power compared with its neighbours'.
-  The threshold has to sit below the deepest *shade*: 0.02 for the cloth
-  against 0.09 for the chimney shadow. The margin is thin, so check your own
-  site's shading minimum with
+  The threshold has to sit below the deepest *shade*. Here that was 0.02 for
+  the cloth against 0.071 for afternoon shade. 0.04 leaves about 2× margin on
+  each side, and a truly dead panel (about 0) has more. A higher median guard
+  doesn't help: the deepest shade occurred while the median was still above
+  100 W. The margin is thin, so check your own site's shading minimum with
   `min_over_time((sunpower_pvs_inverter_ac_power_watts / on() group_left() quantile(0.5, sunpower_pvs_inverter_ac_power_watts))[1d:1m])`.
   Revisit in summer, when the shadows move.
 - **A dead inverter shows up as a change of state, not low power.** The PVS
@@ -230,7 +233,7 @@ groups:
   - alert: PanelDead
     expr: |
       sunpower_pvs_inverter_ac_power_watts
-        < on() group_left() (0.05 * quantile(0.5, sunpower_pvs_inverter_ac_power_watts))
+        < on() group_left() (0.04 * quantile(0.5, sunpower_pvs_inverter_ac_power_watts))
       and on() (quantile(0.5, sunpower_pvs_inverter_ac_power_watts) > 50)
     for: 20m
 
